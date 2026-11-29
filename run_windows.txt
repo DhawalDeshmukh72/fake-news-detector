@@ -1,0 +1,40 @@
+============================================================
+Fake News Detector — Windows Setup & Run Commands
+============================================================
+
+1. PREREQUISITE
+   - Install Python 3.10+ from https://www.python.org/downloads/
+   - Make sure to check "Add Python to PATH" during installation.
+
+2. OPEN TERMINAL IN PROJECT FOLDER
+   cd path\to\AnshProject
+
+3. INSTALL DEPENDENCIES
+   pip install -r requirements.txt
+
+4. SET GEMINI API KEY (for AI + live web search)
+   -- In PowerShell:
+   $env:GEMINI_API_KEY="<YOUR_GEMINI_API_KEY>"
+
+   -- Or in Command Prompt (cmd):
+   set GEMINI_API_KEY=<YOUR_GEMINI_API_KEY>
+
+   (Note: If you skip this step, the app automatically uses the local ML model.)
+
+5. (OPTIONAL) DOWNLOAD DATASET & RETRAIN LOCAL MODEL
+   python download_dataset.py
+   python -m fake_news_detector train
+
+6. RUN THE WEB UI
+   python run_web.py
+
+   Then open in your browser:
+   http://127.0.0.1:5000
+
+7. RUN VIA CLI (OPTIONAL)
+   python -m fake_news_detector predict "NASA successfully launches Mars rover mission"
+   python -m fake_news_detector predict --local "SHOCKING: Secret program exposed!"
+   python -m fake_news_detector interactive
+
+8. RUN TESTS (OPTIONAL)
+   python -m unittest discover -s tests -v

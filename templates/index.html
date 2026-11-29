@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Detector — News Credibility Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #121215;
+            --surface-inset: #18181b;
+            --surface-hover: #1f1f24;
+            --border: #27272a;
+            --border-strong: #3f3f46;
+            --text: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --primary: #fafafa;
+            --primary-text: #09090b;
+            --primary-hover: #e4e4e7;
+            --real: #10b981;
+            --real-bg: rgba(16, 185, 129, 0.1);
+            --real-border: rgba(16, 185, 129, 0.25);
+            --fake: #ef4444;
+            --fake-bg: rgba(239, 68, 68, 0.1);
+            --fake-border: rgba(239, 68, 68, 0.25);
+            --warn: #f59e0b;
+            --warn-bg: rgba(245, 158, 11, 0.1);
+            --warn-border: rgba(245, 158, 11, 0.25);
+            --info: #3b82f6;
+            --info-bg: rgba(59, 130, 246, 0.08);
+            --info-border: rgba(59, 130, 246, 0.2);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 720px;
+            padding: 2rem 1.25rem 3rem;
+            flex: 1;
+        }
+
+        /* ── Top Navigation Bar ── */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding-bottom: 1.75rem;
+            margin-bottom: 1.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: var(--surface-inset);
+            border: 1px solid var(--border-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .brand p {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .status-dot.online { background: var(--real); }
+        .status-dot.offline { background: var(--warn); }
+
+        /* ── Card Surface ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+        }
+
+        /* ── Input Form ── */
+        .field-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.6rem;
+        }
+
+        .field-label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .field-tools {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .clear-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: none;
+            padding: 0.1rem 0.25rem;
+            transition: color 0.15s;
+        }
+
+        .clear-btn.visible { display: inline-block; }
+        .clear-btn:hover { color: var(--text); }
+
+        textarea {
+            width: 100%;
+            min-height: 116px;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.875rem 1rem;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            resize: vertical;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        textarea::placeholder { color: var(--text-muted); }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--border-strong);
+            box-shadow: 0 0 0 3px rgba(244, 244, 245, 0.06);
+        }
+
+        .samples {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+            margin-top: 0.875rem;
+        }
+
+        .samples-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-right: 0.2rem;
+        }
+
+        .sample-chip {
+            background: var(--surface-inset);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.3rem 0.65rem;
+            font-family: inherit;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+            text-align: left;
+        }
+
+        .sample-chip:hover {
+            border-color: var(--border-strong);
+            background: var(--surface-hover);
+            color: var(--text);
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1.25rem;
+            padding-top: 1.125rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .shortcut-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .shortcut-hint kbd {
+            background: var(--surface-inset);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.1rem 0.35rem;
+            font-family: inherit;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.35rem;
+            background: var(--primary);
+            color: var(--primary-text);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, opacity 0.15s;
+            min-width: 140px;
+        }
+
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-spinner {
+            display: none;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(9, 9, 11, 0.25);
+            border-top-color: var(--primary-text);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        .btn-primary.loading .btn-spinner { display: inline-block; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Inline Error Banner ── */
+        .error-banner {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-sm);
+            background: var(--fake-bg);
+            border: 1px solid var(--fake-border);
+            color: #fca5a5;
+            font-size: 0.8125rem;
+        }
+
+        .error-banner.visible { display: block; }
+
+        /* ── Progress Bar ── */
+        .progress-wrap {
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .progress-wrap.visible { display: block; }
+
+        .progress-track {
+            width: 100%;
+            height: 2px;
+            background: var(--border);
+            border-radius: 1px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 35%;
+            height: 100%;
+            background: var(--primary);
+            animation: slide 1.2s ease-in-out infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(350%); }
+        }
+
+        .progress-label {
+            margin-top: 0.55rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* ── Report Card ── */
+        .report {
+            margin-top: 1.25rem;
+            display: none;
+        }
+
+        .report.visible {
+            display: block;
+            animation: fadeUp 0.25s ease-out;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .verdict-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .verdict-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .verdict-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .verdict-badge.real {
+            background: var(--real-bg);
+            border: 1px solid var(--real-border);
+            color: var(--real);
+        }
+
+        .verdict-badge.fake {
+            background: var(--fake-bg);
+            border: 1px solid var(--fake-border);
+            color: var(--fake);
+        }
+
+        .verdict-badge.caution {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn);
+        }
+
+        .confidence-readout {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .source-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.28rem 0.65rem;
+            border-radius: 6px;
+            background: var(--surface-inset);
+            border: 1px solid var(--border);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        /* ── Probability Breakdown ── */
+        .metrics {
+            display: grid;
+            gap: 0.7rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: 120px 1fr 52px;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .metric-name {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-track {
+            height: 6px;
+            background: var(--surface-inset);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .metric-fill {
+            height: 100%;
+            border-radius: 999px;
+            width: 0;
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .metric-fill.real { background: var(--real); }
+        .metric-fill.fake { background: var(--fake); }
+        .metric-fill.warn { background: var(--warn); }
+
+        .metric-val {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Report Sections ── */
+        .section {
+            padding-top: 1.125rem;
+            margin-top: 1.125rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.65rem;
+        }
+
+        .reasoning-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .fallback-note {
+            padding: 0.75rem 0.9rem;
+            border-radius: var(--radius-sm);
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: #fcd34d;
+            font-size: 0.8125rem;
+        }
+
+        .signal-list {
+            list-style: none;
+            display: grid;
+            gap: 0.45rem;
+        }
+
+        .signal-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            padding: 0.6rem 0.85rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.8375rem;
+            line-height: 1.45;
+        }
+
+        .signal-item.flag {
+            background: var(--fake-bg);
+            border: 1px solid var(--fake-border);
+            color: #fecaca;
+        }
+
+        .signal-item.warning {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: #fde68a;
+        }
+
+        .signal-bullet {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-top: 0.45rem;
+            flex-shrink: 0;
+        }
+
+        .signal-item.flag .signal-bullet { background: var(--fake); }
+        .signal-item.warning .signal-bullet { background: var(--warn); }
+
+        .clean-note {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        /* ── Web Sources ── */
+        .sources-list {
+            list-style: none;
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .source-link {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.7rem 0.875rem;
+            background: var(--surface-inset);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            text-decoration: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        a.source-link:hover {
+            border-color: var(--border-strong);
+            background: var(--surface-hover);
+        }
+
+        .source-title {
+            font-size: 0.8375rem;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .source-meta {
+            margin-top: 0.2rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .ext-icon {
+            color: var(--text-muted);
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+        }
+
+        /* ── Footer ── */
+        footer {
+            width: 100%;
+            max-width: 720px;
+            padding: 1.25rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 560px) {
+            .page { padding: 1.25rem 1rem 2rem; }
+            .topbar { flex-direction: column; align-items: flex-start; }
+            .card { padding: 1.15rem; }
+            .metric-row { grid-template-columns: 96px 1fr 48px; }
+            .shortcut-hint { display: none; }
+            .btn-primary { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<main class="page">
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Fake News Detector</h1>
+                <p>Credibility verification via Gemini AI, live news grounding &amp; local NLP</p>
+            </div>
+        </div>
+        <div class="status-pill" id="engineStatus" title="Backend detection engine status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Checking engine…</span>
+        </div>
+    </header>
+
+    <section class="card" aria-label="Claim analysis form">
+        <div class="field-header">
+            <label class="field-label" for="inputText">Headline or article text</label>
+            <div class="field-tools">
+                <span id="charCount">0 chars</span>
+                <button type="button" class="clear-btn" id="clearBtn" onclick="clearInput()">Clear</button>
+            </div>
+        </div>
+
+        <textarea
+            id="inputText"
+            placeholder="Paste a news headline, claim, or article excerpt to verify…"
+            spellcheck="false"
+            oninput="updateCharCount()"
+        ></textarea>
+
+        <div class="samples">
+            <span class="samples-label">Samples:</span>
+            <button type="button" class="sample-chip" onclick="fill(this)">Scientists confirm the Earth is actually flat</button>
+            <button type="button" class="sample-chip" onclick="fill(this)">NASA successfully launches Mars rover mission</button>
+            <button type="button" class="sample-chip" onclick="fill(this)">SHOCKING: Vaccines cause autism CDC study proves it!</button>
+        </div>
+
+        <div class="error-banner" id="errorBanner" role="alert"></div>
+
+        <div class="progress-wrap" id="progressWrap">
+            <div class="progress-track"><div class="progress-bar"></div></div>
+            <div class="progress-label" id="progressLabel">Checking live news sources…</div>
+        </div>
+
+        <div class="form-actions">
+            <span class="shortcut-hint">Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to analyse</span>
+            <button type="button" class="btn-primary" id="analyseBtn" onclick="analyse()">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="btnLabel">Analyse Claim</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="card report" id="reportCard" aria-live="polite">
+        <div class="verdict-header">
+            <div class="verdict-left">
+                <span class="verdict-badge" id="verdictBadge"></span>
+                <span class="confidence-readout" id="confidenceReadout"></span>
+            </div>
+            <span class="source-tag" id="sourceTag"></span>
+        </div>
+
+        <div class="metrics">
+            <div class="metric-row">
+                <span class="metric-name">Credible (Real)</span>
+                <div class="metric-track"><div class="metric-fill real" id="realBar"></div></div>
+                <span class="metric-val" id="realVal"></span>
+            </div>
+            <div class="metric-row">
+                <span class="metric-name">Misleading (Fake)</span>
+                <div class="metric-track"><div class="metric-fill fake" id="fakeBar"></div></div>
+                <span class="metric-val" id="fakeVal"></span>
+            </div>
+            <div class="metric-row">
+                <span class="metric-name">Heuristic Risk</span>
+                <div class="metric-track"><div class="metric-fill warn" id="riskBar"></div></div>
+                <span class="metric-val" id="riskVal"></span>
+            </div>
+        </div>
+
+        <div class="section" id="reasoningSection" style="display:none;">
+            <h2 class="section-title" id="reasoningTitle">Assessment</h2>
+            <p class="reasoning-text" id="reasoningText"></p>
+            <div class="fallback-note" id="fallbackNote" style="display:none;"></div>
+        </div>
+
+        <div class="section" id="flagsSection" style="display:none;">
+            <h2 class="section-title">Red Flags</h2>
+            <ul class="signal-list" id="redFlags"></ul>
+        </div>
+
+        <div class="section" id="sourcesSection" style="display:none;">
+            <h2 class="section-title">Corroborating News Sources</h2>
+            <ul class="sources-list" id="webSources"></ul>
+        </div>
+
+        <div class="section" id="heuristicsSection">
+            <h2 class="section-title">Linguistic Signals</h2>
+            <ul class="signal-list" id="warnings"></ul>
+            <p class="clean-note" id="cleanHeuristicNote" style="display:none;">
+                No clickbait phrasing, excessive punctuation, or sensationalist markers detected.
+            </p>
+        </div>
+    </section>
+</main>
+
+<footer>
+    Fake News Detector &middot; Gemini 4 Hydrogen primary engine with TF-IDF + Logistic Regression fallback
+</footer>
+
+<script>
+const inputEl = document.getElementById('inputText');
+const errorEl = document.getElementById('errorBanner');
+
+async function loadHealth() {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (data.llm_configured) {
+            dot.className = 'status-dot online';
+            txt.textContent = 'Gemini AI Ready';
+        } else {
+            dot.className = 'status-dot offline';
+            txt.textContent = 'Local ML Mode';
+        }
+    } catch {
+        dot.className = 'status-dot offline';
+        txt.textContent = 'Status Unknown';
+    }
+}
+
+function updateCharCount() {
+    const len = inputEl.value.length;
+    document.getElementById('charCount').textContent = `${len} char${len === 1 ? '' : 's'}`;
+    document.getElementById('clearBtn').classList.toggle('visible', len > 0);
+}
+
+function clearInput() {
+    inputEl.value = '';
+    hideError();
+    document.getElementById('reportCard').classList.remove('visible');
+    updateCharCount();
+    inputEl.focus();
+}
+
+function fill(el) {
+    inputEl.value = el.textContent;
+    hideError();
+    updateCharCount();
+    inputEl.focus();
+}
+
+function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.classList.add('visible');
+}
+
+function hideError() {
+    errorEl.textContent = '';
+    errorEl.classList.remove('visible');
+}
+
+function pct(v) {
+    return (v * 100).toFixed(1) + '%';
+}
+
+function formatDate(raw) {
+    if (!raw) return '';
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric'
+    });
+}
+
+function verdictSummary(label, confidence, riskScore) {
+    if (label === 'FAKE' && confidence >= 0.75) return { text: 'FAKE · High Risk', cls: 'fake' };
+    if (label === 'FAKE') return { text: 'FAKE · Suspicious', cls: 'fake' };
+    if (riskScore >= 0.4) return { text: 'REAL · Caution Advised', cls: 'caution' };
+    return { text: 'REAL · Likely Credible', cls: 'real' };
+}
+
+async function analyse() {
+    const text = inputEl.value.trim();
+    if (!text) {
+        showError('Please enter a news headline or article excerpt to analyse.');
+        inputEl.focus();
+        return;
+    }
+
+    hideError();
+
+    const btn = document.getElementById('analyseBtn');
+    const btnLabel = document.getElementById('btnLabel');
+    const progress = document.getElementById('progressWrap');
+    const progressLabel = document.getElementById('progressLabel');
+    const report = document.getElementById('reportCard');
+
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btnLabel.textContent = 'Analysing…';
+    progress.classList.add('visible');
+    report.classList.remove('visible');
+
+    const phases = [
+        'Searching live news sources…',
+        'Evaluating credibility with Gemini AI…',
+        'Running linguistic heuristics…',
+    ];
+    let idx = 0;
+    progressLabel.textContent = phases[0];
+    const timer = setInterval(() => {
+        idx = (idx + 1) % phases.length;
+        progressLabel.textContent = phases[idx];
+    }, 1800);
+
+    try {
+        const res = await fetch('/api/analyse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+            showError(data.error || `Request failed (HTTP ${res.status})`);
+            return;
+        }
+        renderReport(data);
+    } catch (err) {
+        showError(`Network error: ${err.message}`);
+    } finally {
+        clearInterval(timer);
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        btnLabel.textContent = 'Analyse Claim';
+        progress.classList.remove('visible');
+    }
+}
+
+function renderReport(data) {
+    const p = data.prediction;
+    const f = data.features;
+    const isLLM = data.method === 'llm';
+
+    // Verdict header
+    const summary = verdictSummary(p.label, p.confidence, f.risk_score);
+    const vBadge = document.getElementById('verdictBadge');
+    vBadge.textContent = summary.text;
+    vBadge.className = 'verdict-badge ' + summary.cls;
+
+    document.getElementById('confidenceReadout').textContent =
+        `${Math.round(p.confidence * 100)}% confidence`;
+
+    const sTag = document.getElementById('sourceTag');
+    sTag.textContent = isLLM
+        ? `Model: ${p.model || 'Gemini LLM'}`
+        : 'Fallback: Local ML (TF-IDF + LogReg)';
+
+    // Probability meters
+    requestAnimationFrame(() => {
+        document.getElementById('realBar').style.width = pct(p.real_prob);
+        document.getElementById('realVal').textContent = pct(p.real_prob);
+        document.getElementById('fakeBar').style.width = pct(p.fake_prob);
+        document.getElementById('fakeVal').textContent = pct(p.fake_prob);
+        document.getElementById('riskBar').style.width = pct(f.risk_score);
+        document.getElementById('riskVal').textContent = pct(f.risk_score);
+    });
+
+    // Reasoning or fallback explanation
+    const rSec = document.getElementById('reasoningSection');
+    const rText = document.getElementById('reasoningText');
+    const fbNote = document.getElementById('fallbackNote');
+    const rTitle = document.getElementById('reasoningTitle');
+
+    if (p.reasoning) {
+        rSec.style.display = 'block';
+        if (isLLM) {
+            rTitle.textContent = 'AI Assessment';
+            rText.textContent = p.reasoning;
+            rText.style.display = 'block';
+            fbNote.style.display = 'none';
+        } else {
+            rTitle.textContent = 'Engine Notice';
+            rText.style.display = 'none';
+            fbNote.textContent = p.reasoning;
+            fbNote.style.display = 'block';
+        }
+    } else {
+        rSec.style.display = 'none';
+    }
+
+    // Red flags
+    const flagsSec = document.getElementById('flagsSection');
+    const rfList = document.getElementById('redFlags');
+    rfList.innerHTML = '';
+    const redFlags = p.red_flags || [];
+    if (redFlags.length > 0) {
+        redFlags.forEach(flag => {
+            const li = document.createElement('li');
+            li.className = 'signal-item flag';
+            const dot = document.createElement('span');
+            dot.className = 'signal-bullet';
+            const span = document.createElement('span');
+            span.textContent = flag;
+            li.append(dot, span);
+            rfList.appendChild(li);
+        });
+        flagsSec.style.display = 'block';
+    } else {
+        flagsSec.style.display = 'none';
+    }
+
+    // Web sources
+    const srcSec = document.getElementById('sourcesSection');
+    const srcList = document.getElementById('webSources');
+    srcList.innerHTML = '';
+    const sources = p.web_sources || [];
+    if (isLLM && sources.length > 0) {
+        sources.forEach(src => {
+            const li = document.createElement('li');
+            const isSafeUrl = typeof src.link === 'string' && /^https?:\/\//i.test(src.link);
+            const container = document.createElement(isSafeUrl ? 'a' : 'div');
+            container.className = 'source-link';
+            if (isSafeUrl) {
+                container.href = src.link;
+                container.target = '_blank';
+                container.rel = 'noopener noreferrer';
+            }
+
+            const info = document.createElement('div');
+            const title = document.createElement('div');
+            title.className = 'source-title';
+            title.textContent = src.title;
+
+            const metaParts = [src.source, formatDate(src.published)].filter(Boolean);
+            const meta = document.createElement('div');
+            meta.className = 'source-meta';
+            meta.textContent = metaParts.join(' · ');
+
+            info.append(title);
+            if (metaParts.length > 0) info.append(meta);
+            container.append(info);
+
+            if (isSafeUrl) {
+                container.insertAdjacentHTML(
+                    'beforeend',
+                    '<svg class="ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+                );
+            }
+
+            li.append(container);
+            srcList.appendChild(li);
+        });
+        srcSec.style.display = 'block';
+    } else {
+        srcSec.style.display = 'none';
+    }
+
+    // Heuristic signals
+    const wList = document.getElementById('warnings');
+    const cleanNote = document.getElementById('cleanHeuristicNote');
+    wList.innerHTML = '';
+    const warnings = f.credibility_warnings || [];
+    if (warnings.length > 0) {
+        warnings.forEach(w => {
+            const li = document.createElement('li');
+            li.className = 'signal-item warning';
+            const dot = document.createElement('span');
+            dot.className = 'signal-bullet';
+            const span = document.createElement('span');
+            span.textContent = w;
+            li.append(dot, span);
+            wList.appendChild(li);
+        });
+        cleanNote.style.display = 'none';
+    } else {
+        cleanNote.style.display = 'block';
+    }
+
+    const card = document.getElementById('reportCard');
+    card.classList.remove('visible');
+    requestAnimationFrame(() => card.classList.add('visible'));
+}
+
+inputEl.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        analyse();
+    }
+});
+
+loadHealth();
+</script>
+</body>
+</html>
